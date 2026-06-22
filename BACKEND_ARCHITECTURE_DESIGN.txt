@@ -1,0 +1,1044 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                   SKILL4NOVA - ARCHITECTURE BACKEND SENIOR                      ║
+║                     Design d'une Plateforme SaaS Production-Ready                ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 1 : ARCHITECTURE GLOBALE
+═══════════════════════════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      ARCHITECTURE EN COUCHES                                │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  ┌────────────────────────────────────────────────────────┐
+  │  LAYER 1 : PRESENTATION                                │
+  │  ├─ Controllers (Endpoints HTTP)                       │
+  │  ├─ Request/Response Serializers                       │
+  │  ├─ Error Handlers                                     │
+  │  └─ HTTP Status Codes                                  │
+  └────────────────────────────────────────────────────────┘
+                              ↓
+  ┌────────────────────────────────────────────────────────┐
+  │  LAYER 2 : APPLICATION / BUSINESS LOGIC                │
+  │  ├─ Services (SkillGapService, TrainingService, etc.)  │
+  │  ├─ Orchestration                                      │
+  │  ├─ Validation                                         │
+  │  └─ Business Rules                                     │
+  └────────────────────────────────────────────────────────┘
+                              ↓
+  ┌────────────────────────────────────────────────────────┐
+  │  LAYER 3 : DATA ACCESS / PERSISTENCE                   │
+  │  ├─ Models (SQLAlchemy)                                │
+  │  ├─ Repositories (Data Access Layer)                   │
+  │  ├─ Queries                                            │
+  │  └─ Migrations                                         │
+  └────────────────────────────────────────────────────────┘
+                              ↓
+  ┌────────────────────────────────────────────────────────┐
+  │  LAYER 4 : EXTERNAL / INFRASTRUCTURE                   │
+  │  ├─ Database (MySQL)                                   │
+  │  ├─ Cache (Redis - optionnel)                          │
+  │  ├─ Storage (S3 - optionnel)                           │
+  │  └─ External APIs                                      │
+  └────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    STRUCTURE DES FICHIERS                                   │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+backend/
+├── app/
+│   ├── __init__.py                    # Initialisation Flask app
+│   ├── config.py                      # Configuration (DEV, PROD, TEST)
+│   │
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── user.py                    # User, Company
+│   │   ├── employee.py                # Employee, EmployeeSkill
+│   │   ├── job.py                     # Job, JobSkill
+│   │   ├── skill.py                   # Skill
+│   │   ├── trainer.py                 # Trainer
+│   │   ├── training.py                # Training, EmployeeTraining, Resource
+│   │   ├── training_request.py        # TrainingRequest
+│   │   └── evaluation.py              # Evaluation
+│   │
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   ├── user_schema.py
+│   │   ├── employee_schema.py
+│   │   ├── skill_schema.py
+│   │   ├── training_schema.py
+│   │   ├── training_request_schema.py
+│   │   ├── skill_gap_schema.py
+│   │   └── evaluation_schema.py
+│   │
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── skill_gap_service.py       # CORE BUSINESS LOGIC
+│   │   ├── training_service.py        # Formation management
+│   │   ├── evaluation_service.py      # Évaluation et mise à jour compétences
+│   │   ├── user_service.py            # User management
+│   │   └── auth_service.py            # Authentication
+│   │
+│   ├── repositories/
+│   │   ├── __init__.py
+│   │   ├── base_repository.py         # Classe de base
+│   │   ├── user_repository.py
+│   │   ├── employee_repository.py
+│   │   ├── training_repository.py
+│   │   ├── training_request_repository.py
+│   │   └── evaluation_repository.py
+│   │
+│   ├── controllers/
+│   │   ├── __init__.py
+│   │   ├── auth_controller.py         # Login, Register
+│   │   ├── skill_gap_controller.py    # Analyse d'écarts
+│   │   ├── training_controller.py     # Gestion formations
+│   │   ├── training_request_controller.py
+│   │   ├── evaluation_controller.py
+│   │   ├── employee_controller.py
+│   │   └── trainer_controller.py
+│   │
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth_routes.py
+│   │   ├── skill_gap_routes.py
+│   │   ├── training_routes.py
+│   │   ├── training_request_routes.py
+│   │   ├── evaluation_routes.py
+│   │   ├── employee_routes.py
+│   │   └── trainer_routes.py
+│   │
+│   ├── middleware/
+│   │   ├── __init__.py
+│   │   ├── auth_middleware.py         # JWT verification
+│   │   ├── error_handler.py           # Exception handling
+│   │   ├── request_logger.py          # Logging
+│   │   └── rate_limiter.py            # Rate limiting
+│   │
+│   ├── exceptions/
+│   │   ├── __init__.py
+│   │   ├── base_exception.py
+│   │   ├── auth_exceptions.py
+│   │   ├── validation_exceptions.py
+│   │   └── business_exceptions.py
+│   │
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── validators.py              # Validation helpers
+│   │   ├── decorators.py              # @require_role, @validate_json, etc.
+│   │   ├── enums.py                   # Énumérations
+│   │   └── constants.py               # Constantes
+│   │
+│   ├── extensions.py                  # Flask extensions (DB, JWT, etc.)
+│   └── factory.py                     # App factory pattern
+│
+├── migrations/                         # Alembic migrations
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── fixtures/
+├── requirements.txt
+├── run.py                             # Entry point
+├── wsgi.py                            # WSGI pour production
+└── config.py
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 2 : LOGIQUE MÉTIER PRINCIPALE - SKILL GAP ANALYSIS ENGINE
+═══════════════════════════════════════════════════════════════════════════════════
+
+🧠 SKILL GAP ANALYSIS ENGINE - Algorithme Détaillé
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ OBJECTIF : Analyser l'écart entre compétences requises et actuelles         │
+│ INPUTS :                                                                    │
+│   - employee_id (employé à analyser)                                        │
+│   - target_job_id (poste cible)                                             │
+│ OUTPUT :                                                                    │
+│   - Liste d'écarts avec priorités                                           │
+│   - Proposition de formation automatique                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+📊 EXEMPLE COMPLET
+
+Employé : Jean Dupont
+Poste actuel : Développeur Python (niveau 3)
+Poste cible : Lead Developer
+
+COMPÉTENCES REQUISES (Poste cible) :
+┌─────────────────┬───────────┬────────────┐
+│ Compétence      │ Niveau    │ Poids      │
+├─────────────────┼───────────┼────────────┤
+│ Python          │ 4         │ 0.95 (très important) │
+│ Team Management │ 3         │ 0.90 (très important) │
+│ Architecture    │ 4         │ 0.85 (important) │
+│ DevOps          │ 2         │ 0.60 (utile) │
+└─────────────────┴───────────┴────────────┘
+
+COMPÉTENCES ACTUELLES (Employé) :
+┌─────────────────┬───────────┐
+│ Compétence      │ Niveau    │
+├─────────────────┼───────────┤
+│ Python          │ 3         │
+│ Team Management │ 1         │
+│ Architecture    │ 2         │
+│ DevOps          │ 0         │
+└─────────────────┴───────────┘
+
+ANALYSE :
+
+Pour chaque compétence requise :
+
+1. Python
+   - Niveau requis : 4
+   - Niveau actuel : 3
+   - Gap = 4 - 3 = 1 (faible écart)
+   - Priorité = Gap × Poids = 1 × 0.95 = 0.95 (HAUTE)
+   - Verdict : À améliorer
+
+2. Team Management
+   - Niveau requis : 3
+   - Niveau actuel : 1
+   - Gap = 3 - 1 = 2 (fort écart)
+   - Priorité = Gap × Poids = 2 × 0.90 = 1.80 (TRÈS HAUTE) ⭐
+   - Verdict : CRITIQUE à améliorer
+
+3. Architecture
+   - Niveau requis : 4
+   - Niveau actuel : 2
+   - Gap = 4 - 2 = 2 (fort écart)
+   - Priorité = Gap × Poids = 2 × 0.85 = 1.70 (TRÈS HAUTE) ⭐
+   - Verdict : CRITIQUE à améliorer
+
+4. DevOps
+   - Niveau requis : 2
+   - Niveau actuel : 0
+   - Gap = 2 - 0 = 2 (fort écart)
+   - Priorité = Gap × Poids = 2 × 0.60 = 1.20 (HAUTE)
+   - Verdict : À améliorer
+
+RÉSULTAT TRIÉ PAR PRIORITÉ :
+┌─────────────────┬───────┬──────────┬──────────────┐
+│ Compétence      │ Gap   │ Score    │ Priorité     │
+├─────────────────┼───────┼──────────┼──────────────┤
+│ Team Management │ 2     │ 1.80     │ TRÈS HAUTE ⭐│
+│ Architecture    │ 2     │ 1.70     │ TRÈS HAUTE ⭐│
+│ Python          │ 1     │ 0.95     │ HAUTE        │
+│ DevOps          │ 2     │ 1.20     │ HAUTE        │
+└─────────────────┴───────┴──────────┴──────────────┘
+
+RÉSULTAT FINAL (TrainingRequest créée automatiquement) :
+
+{
+  "employee_id": 1,
+  "target_job_id": 5,
+  "missing_skills": [
+    {
+      "skill_id": 2,
+      "skill_name": "Team Management",
+      "current_level": 1,
+      "required_level": 3,
+      "gap": 2,
+      "priority_score": 1.80,
+      "priority": "VERY_HIGH",
+      "estimated_hours": 60
+    },
+    {
+      "skill_id": 3,
+      "skill_name": "Architecture",
+      "current_level": 2,
+      "required_level": 4,
+      "gap": 2,
+      "priority_score": 1.70,
+      "priority": "VERY_HIGH",
+      "estimated_hours": 80
+    },
+    {
+      "skill_id": 1,
+      "skill_name": "Python",
+      "current_level": 3,
+      "required_level": 4,
+      "gap": 1,
+      "priority_score": 0.95,
+      "priority": "HIGH",
+      "estimated_hours": 40
+    },
+    {
+      "skill_id": 4,
+      "skill_name": "DevOps",
+      "current_level": 0,
+      "required_level": 2,
+      "gap": 2,
+      "priority_score": 1.20,
+      "priority": "HIGH",
+      "estimated_hours": 50
+    }
+  ],
+  "overall_gap_score": 5.65,
+  "estimated_total_hours": 230,
+  "estimated_cost": 9200,  // À 40€/heure
+  "recommendation": "Prioritiser Team Management et Architecture"
+}
+
+📐 ALGORITHME COMPLET
+
+```
+fonction analyzeSkillGap(employee_id, target_job_id):
+
+  1. Récupérer compétences requises du poste cible
+     required_skills = getJobSkills(target_job_id)
+
+  2. Récupérer compétences actuelles de l'employé
+     current_skills = getEmployeeSkills(employee_id)
+
+  3. Pour chaque compétence requise :
+
+     gap_analysis = []
+
+     pour chaque skill in required_skills :
+
+       required_level = skill.required_level
+       current_level = getEmployeeSkillLevel(employee_id, skill.id) OR 0
+
+       gap = required_level - current_level
+
+       SI gap <= 0 :
+         CONTINUER (compétence ok)
+
+       SINON :
+         priority_score = gap × skill.weight
+
+         gap_item = {
+           skill_id: skill.id,
+           skill_name: skill.name,
+           current_level: current_level,
+           required_level: required_level,
+           gap: gap,
+           priority_score: priority_score,
+           priority: DETERMINER_PRIORITE(priority_score),
+           estimated_hours: ESTIMER_HEURES(gap, skill.difficulty)
+         }
+
+         gap_analysis.append(gap_item)
+
+  4. Trier par priority_score (décroissant)
+     gap_analysis.sort(by: priority_score, desc)
+
+  5. Calculer statistiques globales
+     overall_gap_score = SUM(priority_score for all gaps)
+     estimated_total_hours = SUM(estimated_hours for all gaps)
+     estimated_cost = estimated_total_hours × HOURLY_RATE
+
+  6. Générer recommandation
+     top_3_skills = gap_analysis[0:3]
+     recommendation = "Prioritiser " + join(top_3_skills.names)
+
+  7. Retourner résultat structuré
+     return {
+       missing_skills: gap_analysis,
+       overall_gap_score,
+       estimated_total_hours,
+       estimated_cost,
+       recommendation
+     }
+```
+
+🎯 DÉTERMINATION DE LA PRIORITÉ
+
+```
+fonction determinePriority(priority_score):
+  SI priority_score >= 1.5 :
+    RETOURNER "VERY_HIGH" (rouge)
+  SINON SI priority_score >= 1.0 :
+    RETOURNER "HIGH" (orange)
+  SINON SI priority_score >= 0.5 :
+    RETOURNER "MEDIUM" (jaune)
+  SINON :
+    RETOURNER "LOW" (vert)
+```
+
+⏱️ ESTIMATION DU TEMPS
+
+```
+fonction estimateHours(gap, difficulty):
+  // difficulty = 1 (facile) à 5 (très difficile)
+
+  SI gap == 1 :
+    base_hours = 20
+  SINON SI gap == 2 :
+    base_hours = 40
+  SINON SI gap == 3 :
+    base_hours = 80
+  SINON :
+    base_hours = 150
+
+  total_hours = base_hours × difficulty
+  RETOURNER total_hours
+```
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 3 : FLUX DE DONNÉES COMPLET (WORKFLOW)
+═══════════════════════════════════════════════════════════════════════════════════
+
+📊 FLUX COMPLET : DE L'ANALYSE SKILL GAP À LA CERTIFICATION
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           ÉTAPE 1 : ANALYSE                                 │
+│                                                                             │
+│ RH ou Employé lance analyse :                                              │
+│ POST /api/v1/skill-gap-analysis                                            │
+│ {                                                                          │
+│   "employee_id": 1,                                                        │
+│   "target_job_id": 5                                                       │
+│ }                                                                          │
+│                                                                             │
+│ SkillGapEngine.analyze() ────→ Retourne gaps détaillés                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    ÉTAPE 2 : GÉNÉRATION DEMANDE FORMATION                  │
+│                                                                             │
+│ POST /api/v1/training-requests                                             │
+│ {                                                                          │
+│   "employee_id": 1,                                                        │
+│   "target_job_id": 5,                                                      │
+│   "missing_skills": [...],  # À partir analyse                            │
+│   "priority": "VERY_HIGH",                                                 │
+│   "budget": 9200                                                           │
+│ }                                                                          │
+│                                                                             │
+│ ✓ TrainingRequest créée avec status = "PENDING"                           │
+│ ✓ Notification RH + Formateurs                                            │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      ÉTAPE 3 : MARKETPLACE FORMATEURS                      │
+│                                                                             │
+│ GET /api/v1/trainer/training-requests                                      │
+│   ?skill_id=2&priority=VERY_HIGH&budget_min=5000                          │
+│                                                                             │
+│ Formateurs voient les demandes correspondant à leurs spécialités          │
+│                                                                             │
+│ Formateur accepte :                                                       │
+│ POST /api/v1/trainer/accept-training-request/{request_id}                 │
+│ {                                                                          │
+│   "trainer_id": 10,                                                        │
+│   "proposed_price": 8500                                                   │
+│ }                                                                          │
+│                                                                             │
+│ ✓ TrainingRequest.status = "ACCEPTED"                                     │
+│ ✓ Training créée avec status = "CREATED"                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     ÉTAPE 4 : CRÉATION CONTENU FORMATION                   │
+│                                                                             │
+│ Formateur crée contenu :                                                  │
+│ POST /api/v1/trainings/{training_id}/resources                            │
+│ [                                                                          │
+│   {                                                                        │
+│     "type": "VIDEO",                                                       │
+│     "title": "Principes du Management",                                    │
+│     "url": "https://videos.example.com/management-101"                    │
+│     "sort_order": 1                                                        │
+│   },                                                                       │
+│   {                                                                        │
+│     "type": "PDF",                                                         │
+│     "title": "Gestion d'équipe - Guide",                                  │
+│     "url": "https://storage.example.com/guide.pdf",                       │
+│     "sort_order": 2                                                        │
+│   },                                                                       │
+│   {                                                                        │
+│     "type": "QUIZ",                                                        │
+│     "title": "Test de compréhension",                                      │
+│     "url": "https://quiz.example.com/team-management",                    │
+│     "sort_order": 3                                                        │
+│   }                                                                        │
+│ ]                                                                          │
+│                                                                             │
+│ ✓ Resources créées                                                         │
+│ ✓ Training.status = "IN_PROGRESS"                                         │
+│ ✓ EmployeeTraining créée avec status = "IN_PROGRESS"                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    ÉTAPE 5 : SUIVI DE PROGRESSION                          │
+│                                                                             │
+│ Employé accède au contenu :                                               │
+│ GET /api/v1/trainings/{training_id}/resources                             │
+│                                                                             │
+│ Employé complète modules :                                                │
+│ POST /api/v1/employee-training/{employee_training_id}/progress            │
+│ {                                                                          │
+│   "progress": 50,  # 50% complété                                         │
+│   "last_resource_id": 2,                                                   │
+│   "status": "IN_PROGRESS"                                                  │
+│ }                                                                          │
+│                                                                             │
+│ ✓ EmployeeTraining.progress mis à jour                                    │
+│ ✓ Suivi temps réel                                                         │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   ÉTAPE 6 : COMPLÉTION + ÉVALUATION                        │
+│                                                                             │
+│ Employé complète (100%) :                                                 │
+│ POST /api/v1/employee-training/{employee_training_id}/complete            │
+│                                                                             │
+│ ✓ EmployeeTraining.status = "COMPLETED"                                   │
+│ ✓ Training.status = "COMPLETED"                                           │
+│                                                                             │
+│ Formateur évalue :                                                         │
+│ POST /api/v1/evaluations                                                   │
+│ {                                                                          │
+│   "employee_id": 1,                                                        │
+│   "trainer_id": 10,                                                        │
+│   "training_id": 50,                                                       │
+│   "score": 85,  # /100                                                     │
+│   "comment": "Excellent progression, prêt pour rôle de manager",          │
+│   "skills_to_update": [                                                    │
+│     {                                                                      │
+│       "skill_id": 2,                                                       │
+│       "new_level": 3  # De 1 à 3 (amélioration)                           │
+│     }                                                                      │
+│   ]                                                                        │
+│ }                                                                          │
+│                                                                             │
+│ EvaluationService.evaluate() :                                            │
+│  1. Crée Evaluation                                                        │
+│  2. Valide évaluation (score > 70 = PASS)                                 │
+│  3. Met à jour EmployeeSkill.current_level                                │
+│  4. Génère Certificat                                                      │
+│  5. Notifie employé                                                        │
+│                                                                             │
+│ ✓ EmployeeTraining.final_score = 85                                       │
+│ ✓ EmployeeTraining.certified = TRUE                                       │
+│ ✓ EmployeeSkill.current_level = 3                                         │
+│ ✓ Certification générée (PDF)                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      ↓
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    ÉTAPE 7 : BILAN & NOUVELLE ANALYSE                      │
+│                                                                             │
+│ Employé revient à l'étape 1 avec nouvelles compétences :                 │
+│                                                                             │
+│ Avant formation :                                                         │
+│ - Team Management : 1                                                      │
+│                                                                             │
+│ Après formation :                                                         │
+│ - Team Management : 3 ✓ (compétence améliorée !)                          │
+│                                                                             │
+│ La nouvelle analyse montre :                                              │
+│ - Team Management : GAP = 0 (compétence validée)                          │
+│ - Architecture : GAP = 2 (toujours nécessaire)                            │
+│ - ...                                                                      │
+│                                                                             │
+│ Cycle se poursuit jusqu'à atteindre le niveau cible                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 4 : MODÈLES DE DONNÉES (SQLALCHEMY)
+═══════════════════════════════════════════════════════════════════════════════════
+
+📊 SCHÉMA RELATIONNEL DÉTAILLÉ
+
+companies
+├── id (PK)
+├── name
+├── industry
+├── invite_code (UNIQUE)
+└── created_at
+
+users
+├── id (PK)
+├── name
+├── email (UNIQUE, INDEXED)
+├── password_hash
+├── role (INDEXED) [ADMIN, HR_MANAGER, TRAINER, EMPLOYEE]
+├── status [ACTIVE, PENDING, INACTIVE]
+├── company_id (FK → companies)
+└── created_at
+
+employees
+├── id (PK)
+├── user_id (FK → users, UNIQUE)
+├── company_id (FK → companies)
+├── job_id (FK → jobs, nullable)
+├── hire_date
+├── salary
+└── created_at
+
+trainers
+├── id (PK)
+├── user_id (FK → users, UNIQUE)
+├── speciality
+├── experience_years
+├── certificate_url
+└── created_at
+
+jobs
+├── id (PK)
+├── company_id (FK → companies)
+├── title
+├── description
+├── level
+└── created_at
+
+skills
+├── id (PK)
+├── name (UNIQUE)
+├── category
+├── difficulty (1-5)
+├── description
+└── created_at
+
+job_skills (Many-to-Many)
+├── job_id (PK, FK → jobs)
+├── skill_id (PK, FK → skills)
+├── required_level (0-100)
+└── weight (0.0-1.0) [importance]
+
+employee_skills (Many-to-Many)
+├── employee_id (PK, FK → employees)
+├── skill_id (PK, FK → skills)
+├── current_level (0-100)
+├── last_evaluation_date
+└── updated_at
+
+training_requests
+├── id (PK)
+├── employee_id (FK → employees)
+├── target_job_id (FK → jobs)
+├── requested_by (FK → users) [RH]
+├── status [PENDING, ACCEPTED, REJECTED, COMPLETED]
+├── missing_skills (JSON) [Résultat analyse]
+├── priority [LOW, MEDIUM, HIGH, VERY_HIGH]
+├── budget
+├── created_at
+└── updated_at
+
+trainings
+├── id (PK)
+├── trainer_id (FK → trainers)
+├── training_request_id (FK → training_requests)
+├── title
+├── description
+├── start_date
+├── end_date
+├── status [CREATED, IN_PROGRESS, COMPLETED, CANCELLED]
+├── created_at
+└── updated_at
+
+employee_training (Many-to-Many)
+├── id (PK)
+├── employee_id (FK → employees)
+├── training_id (FK → trainings)
+├── progress (0-100)
+├── status [NOT_STARTED, IN_PROGRESS, COMPLETED]
+├── final_score
+├── certified (BOOLEAN)
+├── started_at
+├── completed_at
+└── updated_at
+
+resources
+├── id (PK)
+├── training_id (FK → trainings)
+├── type [VIDEO, PDF, QUIZ, DOCUMENT, LINK]
+├── title
+├── url
+├── sort_order
+├── created_at
+
+evaluations
+├── id (PK)
+├── employee_id (FK → employees)
+├── trainer_id (FK → trainers)
+├── training_id (FK → trainings)
+├── score (0-100)
+├── comment
+├── passed (BOOLEAN) [score >= 70]
+├── date
+├── created_at
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 5 : API REST SPECIFICATION
+═══════════════════════════════════════════════════════════════════════════════════
+
+📚 API ENDPOINTS
+
+🔐 AUTHENTIFICATION
+
+POST /api/v1/auth/register
+├─ Créer nouveau compte utilisateur
+├─ Body :
+│  {
+│    "name": "Jean Dupont",
+│    "email": "jean@technova.com",
+│    "password": "SecurePassword123!",
+│    "role": "EMPLOYEE",
+│    "company_invite_code": "TECH2024"  # Si EMPLOYEE
+│  }
+├─ Response 201 :
+│  {
+│    "user_id": 1,
+│    "email": "jean@technova.com",
+│    "role": "EMPLOYEE",
+│    "status": "ACTIVE",
+│    "token": "eyJhbGc..."
+│  }
+└─ Errors : 400, 409
+
+POST /api/v1/auth/login
+├─ Connexion utilisateur
+├─ Body :
+│  {
+│    "email": "jean@technova.com",
+│    "password": "SecurePassword123!"
+│  }
+├─ Response 200 :
+│  {
+│    "token": "eyJhbGc...",
+│    "user": {
+│      "id": 1,
+│      "name": "Jean Dupont",
+│      "email": "jean@technova.com",
+│      "role": "EMPLOYEE",
+│      "company": {...}
+│    }
+│  }
+└─ Errors : 401, 404
+
+🎯 SKILL GAP ANALYSIS (CORE)
+
+POST /api/v1/skill-gap-analysis
+├─ Analyser écarts compétences
+├─ Auth : JWT (tous les rôles)
+├─ Body :
+│  {
+│    "employee_id": 1,
+│    "target_job_id": 5
+│  }
+├─ Response 200 :
+│  {
+│    "employee_id": 1,
+│    "target_job_id": 5,
+│    "current_job_id": 3,
+│    "missing_skills": [
+│      {
+│        "skill_id": 2,
+│        "skill_name": "Team Management",
+│        "category": "Leadership",
+│        "current_level": 1,
+│        "required_level": 3,
+│        "gap": 2,
+│        "priority_score": 1.80,
+│        "priority": "VERY_HIGH",
+│        "difficulty": 3,
+│        "estimated_hours": 60,
+│        "weight": 0.90
+│      },
+│      ...
+│    ],
+│    "fulfilled_skills": [
+│      {
+│        "skill_id": 1,
+│        "skill_name": "Python",
+│        "current_level": 3,
+│        "required_level": 3,
+│        "status": "SUFFICIENT"
+│      }
+│    ],
+│    "overall_gap_score": 5.65,
+│    "estimated_total_hours": 230,
+│    "estimated_cost": 9200,
+│    "currency": "EUR",
+│    "hourly_rate": 40,
+│    "recommendation": "Prioritiser Team Management et Architecture",
+│    "analyzed_at": "2024-04-21T10:30:00Z"
+│  }
+└─ Errors : 404, 400
+
+📋 TRAINING REQUESTS
+
+POST /api/v1/training-requests
+├─ Créer demande de formation
+├─ Auth : JWT (HR_MANAGER, EMPLOYEE)
+├─ Body :
+│  {
+│    "employee_id": 1,
+│    "target_job_id": 5,
+│    "missing_skills": [{"skill_id": 2, "gap": 2}, ...],
+│    "priority": "VERY_HIGH",
+│    "budget": 9200,
+│    "notes": "Formation pour transition vers Lead Developer"
+│  }
+├─ Response 201 :
+│  {
+│    "request_id": 100,
+│    "employee_id": 1,
+│    "target_job_id": 5,
+│    "status": "PENDING",
+│    "priority": "VERY_HIGH",
+│    "missing_skills": [...],
+│    "budget": 9200,
+│    "created_by": "RH user",
+│    "created_at": "2024-04-21T10:35:00Z"
+│  }
+└─ Errors : 400, 403, 404
+
+GET /api/v1/training-requests
+├─ Lister demandes (avec filtres)
+├─ Auth : JWT (HR_MANAGER, TRAINER)
+├─ Query params :
+│  ?status=PENDING
+│  &priority=VERY_HIGH
+│  &skill_id=2
+│  &company_id=1
+│  &page=1&limit=20
+├─ Response 200 :
+│  {
+│    "requests": [
+│      {
+│        "request_id": 100,
+│        "employee_id": 1,
+│        "employee_name": "Jean Dupont",
+│        "target_job": "Lead Developer",
+│        "status": "PENDING",
+│        "priority": "VERY_HIGH",
+│        "missing_skills_count": 4,
+│        "budget": 9200,
+│        "created_at": "2024-04-21T10:35:00Z"
+│      },
+│      ...
+│    ],
+│    "pagination": {
+│      "page": 1,
+│      "limit": 20,
+│      "total": 45,
+│      "pages": 3
+│    }
+│  }
+└─ Errors : 400, 403
+
+GET /api/v1/training-requests/{request_id}
+├─ Détail demande
+├─ Auth : JWT
+├─ Response 200 : Détail complet
+└─ Errors : 404
+
+🏫 TRAININGS
+
+POST /api/v1/trainer/accept-training-request/{request_id}
+├─ Formateur accepte demande
+├─ Auth : JWT (TRAINER)
+├─ Body :
+│  {
+│    "trainer_id": 10,
+│    "proposed_price": 8500,
+│    "estimated_duration_hours": 60
+│  }
+├─ Response 201 :
+│  {
+│    "training_id": 50,
+│    "training_request_id": 100,
+│    "trainer_id": 10,
+│    "employee_id": 1,
+│    "status": "CREATED",
+│    "title": "Team Management Formation - Jean Dupont",
+│    "price": 8500,
+│    "created_at": "2024-04-21T11:00:00Z"
+│  }
+└─ Errors : 400, 404, 403
+
+POST /api/v1/trainings/{training_id}/resources
+├─ Ajouter ressource pédagogique
+├─ Auth : JWT (TRAINER)
+├─ Body :
+│  [
+│    {
+│      "type": "VIDEO",
+│      "title": "Fondamentaux du management",
+│      "url": "https://videos.example.com/video1.mp4",
+│      "duration_minutes": 45,
+│      "sort_order": 1
+│    },
+│    {
+│      "type": "PDF",
+│      "title": "Guide de management",
+│      "url": "https://storage.example.com/guide.pdf",
+│      "sort_order": 2
+│    },
+│    {
+│      "type": "QUIZ",
+│      "title": "Test de compréhension",
+│      "url": "https://quiz.example.com/quiz1",
+│      "passing_score": 70,
+│      "sort_order": 3
+│    }
+│  ]
+├─ Response 201 : Resources créées
+└─ Errors : 400, 403, 404
+
+GET /api/v1/trainings/{training_id}
+├─ Détail formation avec resources
+├─ Auth : JWT
+├─ Response 200 :
+│  {
+│    "training_id": 50,
+│    "title": "Team Management Formation",
+│    "trainer": {...},
+│    "employee": {...},
+│    "status": "IN_PROGRESS",
+│    "resources": [
+│      {
+│        "resource_id": 1,
+│        "type": "VIDEO",
+│        "title": "Fondamentaux",
+│        "url": "...",
+│        "sort_order": 1
+│      },
+│      ...
+│    ],
+│    "employee_progress": {
+│      "progress": 50,
+│      "status": "IN_PROGRESS",
+│      "last_accessed": "2024-04-21T14:30:00Z"
+│    }
+│  }
+└─ Errors : 404
+
+📈 PROGRESSION
+
+POST /api/v1/employee-training/{employee_training_id}/progress
+├─ Mettre à jour progression
+├─ Auth : JWT (EMPLOYEE)
+├─ Body :
+│  {
+│    "progress": 50,  # 0-100
+│    "status": "IN_PROGRESS",
+│    "last_resource_accessed_id": 1,
+│    "notes": "Complété modules 1 et 2"
+│  }
+├─ Response 200 : Progression mise à jour
+└─ Errors : 400, 403, 404
+
+POST /api/v1/employee-training/{employee_training_id}/complete
+├─ Marquer formation comme complétée
+├─ Auth : JWT (EMPLOYEE, TRAINER)
+├─ Response 200 :
+│  {
+│    "employee_training_id": 150,
+│    "status": "COMPLETED",
+│    "completed_at": "2024-04-21T16:00:00Z",
+│    "progress": 100
+│  }
+└─ Errors : 400, 403, 404
+
+🏆 ÉVALUATIONS
+
+POST /api/v1/evaluations
+├─ Évaluer employé (après formation)
+├─ Auth : JWT (TRAINER)
+├─ Body :
+│  {
+│    "employee_id": 1,
+│    "trainer_id": 10,
+│    "training_id": 50,
+│    "score": 85,
+│    "comment": "Excellent travail, progression remarquable",
+│    "passed": true,
+│    "skills_to_update": [
+│      {
+│        "skill_id": 2,
+│        "new_level": 3,  # De 1 à 3
+│        "notes": "Démonstration de leadership"
+│      }
+│    ]
+│  }
+├─ Response 201 :
+│  {
+│    "evaluation_id": 200,
+│    "employee_id": 1,
+│    "score": 85,
+│    "passed": true,
+│    "certificate_url": "https://cert.example.com/cert_200.pdf",
+│    "skills_updated": [
+│      {
+│        "skill_id": 2,
+│        "skill_name": "Team Management",
+│        "previous_level": 1,
+│        "new_level": 3,
+│        "updated_at": "2024-04-21T16:30:00Z"
+│      }
+│    ],
+│    "created_at": "2024-04-21T16:30:00Z"
+│  }
+└─ Errors : 400, 403, 404
+
+GET /api/v1/evaluations/employee/{employee_id}
+├─ Historique évaluations employé
+├─ Auth : JWT
+├─ Response 200 :
+│  {
+│    "employee_id": 1,
+│    "evaluations": [
+│      {
+│        "evaluation_id": 200,
+│        "training_title": "Team Management",
+│        "trainer": "Alice Dupont",
+│        "score": 85,
+│        "passed": true,
+│        "date": "2024-04-21"
+│      },
+│      ...
+│    ]
+│  }
+└─ Errors : 404
+
+═══════════════════════════════════════════════════════════════════════════════════
+PARTIE 6 : SERVICES MÉTIERS
+═══════════════════════════════════════════════════════════════════════════════════
+
+🔧 SERVICES PRINCIPAUX
+
+1. SkillGapService (CORE BUSINESS LOGIC)
+   Responsabilités :
+   - Analyser écarts (main algorithm)
+   - Valider données
+   - Calculer scores et priorités
+   - Générer recommandations
+   - Estimer coûts
+
+2. TrainingService
+   Responsabilités :
+   - Créer formations
+   - Gérer ressources
+   - Orchestrer workflow complet
+   - Générer certificats
+
+3. EvaluationService
+   Responsabilités :
+   - Valider évaluations
+   - Mettre à jour compétences
+   - Générer certificats
+   - Notifier utilisateurs
+
+4. UserService
+   Responsabilités :
+   - Gestion utilisateurs
+   - RBAC
+   - Profils
+
+5. AuthService
+   Responsabilités :
+   - JWT generation/validation
+   - Password hashing
+   - Session management
+
+═══════════════════════════════════════════════════════════════════════════════════
+
+Document continue dans la prochaine partie...
+
+═══════════════════════════════════════════════════════════════════════════════════

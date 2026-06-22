@@ -1,0 +1,633 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    SKILL4NOVA - GUIDE DE DÉMARRAGE RAPIDE                      ║
+║                   Configuration MySQL + Lancement Complet                       ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+================================================================================
+TABLE DES MATIÈRES
+================================================================================
+1. Prérequis et installation
+2. Configuration MySQL avec XAMPP
+3. Démarrage du Backend
+4. Démarrage du Frontend
+5. Vérification de la connexion
+6. Comptes de test
+7. Dépannage
+
+================================================================================
+1. PRÉREQUIS ET INSTALLATION
+================================================================================
+
+LOGICIELS REQUIS :
+  ✓ Python 3.11+ (https://www.python.org/downloads/)
+  ✓ Node.js 18+ (https://nodejs.org/)
+  ✓ Git (https://git-scm.com/)
+  ✓ XAMPP 8.0+ (https://www.apachefriends.org/) → Inclut MySQL + phpMyAdmin
+
+INSTALLATION COMPLÈTE (En 5 minutes) :
+
+  1. PYTHON :
+     - Télécharger depuis python.org
+     - L'installer avec ✓ "Add Python to PATH"
+     - Vérifier : python --version
+
+  2. NODE.JS :
+     - Télécharger depuis nodejs.org
+     - L'installer
+     - Vérifier : node --version && npm --version
+
+  3. XAMPP (Inclut MySQL 8.0) :
+     - Télécharger depuis apachefriends.org
+     - Exécuter l'installateur
+     - Sélectionner : ✓ Apache, ✓ MySQL, ✓ phpMyAdmin
+     - Installer dans C:\xampp (par défaut)
+
+================================================================================
+2. CONFIGURATION MYSQL AVEC XAMPP
+================================================================================
+
+ÉTAPE 1 : Lancer MySQL via XAMPP
+─────────────────────────────────
+
+  1. Ouvrir → C:\xampp\xampp-control-panel.exe
+     (Ou : Menu Démarrer → XAMPP Control Panel)
+
+  2. Cliquer sur "Start" à côté de "MySQL"
+     ✓ Statut passe à "Running"
+     ✓ Le port 3306 est actif
+
+  3. (OPTIONNEL) Tester la connexion :
+     - Cliquer sur "Shell" (en bas)
+     - Taper : mysql -u root -p
+     - (Appuyer Entrée, pas de mot de passe demandé)
+     - Taper : SHOW DATABASES;
+     - Vous verrez : information_schema, mysql, performance_schema, etc.
+     - Quitter : exit
+
+ÉTAPE 2 : Créer la Base de Données "skill4nova"
+─────────────────────────────────────────────────
+
+  MÉTHODE A : Via phpMyAdmin (Graphique - Recommandé)
+  ───────────────────────────────────────────────────
+  1. Cliquer sur "Admin" à côté de MySQL (dans XAMPP Control Panel)
+     → Cela ouvre phpMyAdmin (http://localhost/phpmyadmin)
+
+  2. Page de connexion : Laisser vide, cliquer "Aller"
+
+  3. À gauche, en haut, cliquer sur "Nouvelle base de données"
+
+  4. Remplir :
+     - Nom : skill4nova
+     - Collation : utf8mb4_unicode_ci
+     - Cliquer "Créer"
+
+  5. Vérification :
+     - La BD "skill4nova" apparaît à gauche
+     - Elle est vide (aucune table pour le moment)
+
+  MÉTHODE B : Via MySQL CLI (Ligne de commande)
+  ───────────────────────────────────────────────
+  1. Ouvrir Command Prompt / PowerShell
+
+  2. Taper :
+     mysql -u root -p
+     (Appuyer Entrée si pas de mot de passe)
+
+  3. Copier-coller ces commandes :
+     CREATE DATABASE IF NOT EXISTS skill4nova
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+     SHOW DATABASES;
+
+  4. Vous verrez "skill4nova" dans la liste
+
+  5. Quitter : exit
+
+ÉTAPE 3 : Vérifier la Configuration dans le Projet
+────────────────────────────────────────────────────
+
+  Fichier : backend/.env
+
+  Ouvrir avec un éditeur (VSCode, Notepad++, etc.)
+
+  CONTENU ATTENDU :
+  ┌─────────────────────────────────────────────────────┐
+  │ SECRET_KEY=dev-secret-change-me                     │
+  │ JWT_SECRET_KEY=dev-jwt-secret-change-me             │
+  │ DATABASE_URL=mysql://root:@localhost/skill4nova     │
+  └─────────────────────────────────────────────────────┘
+
+  Si le fichier n'existe pas, le créer avec ce contenu.
+  (Il existe un template : backend/.env.example)
+
+ÉTAPE 4 : Vérifier la Connexion Python → MySQL
+──────────────────────────────────────────────
+
+  1. Ouvrir Command Prompt / PowerShell
+     Aller dans : cd C:\Users\user\Desktop\PFE\SKill4Nova\backend
+
+  2. Lancer Python :
+     python -c "
+     from sqlalchemy import create_engine
+     engine = create_engine('mysql://root:@localhost/skill4nova')
+     with engine.connect() as conn:
+         print('✓ CONNEXION RÉUSSIE À MYSQL !')
+     "
+
+  3. Résultat attendu :
+     ✓ CONNEXION RÉUSSIE À MYSQL !
+
+  Si erreur, voir section "Dépannage" en bas.
+
+================================================================================
+3. DÉMARRAGE DU BACKEND (API Flask)
+================================================================================
+
+ÉTAPES (5-10 minutes pour la première fois)
+──────────────────────────────────────────
+
+ÉTAPE 1 : Ouvrir un Terminal Backend
+─────────────────────────────────────
+
+  1. Ouvrir Command Prompt / PowerShell
+
+  2. Aller au dossier :
+     cd C:\Users\user\Desktop\PFE\SKill4Nova\backend
+
+     (Vous devez être dans le dossier "backend")
+
+ÉTAPE 2 : Créer l'Environnement Virtuel Python (PREMIÈRE FOIS SEULEMENT)
+─────────────────────────────────────────────────────────────────────
+
+  1. Créer venv :
+     python -m venv venv
+
+  2. Attendre ~30 secondes
+
+  3. Activer venv :
+     venv\Scripts\activate
+
+  4. Vérifier : La ligne du terminal commence par "(venv)"
+     Exemple : (venv) C:\Users\user\Desktop\PFE\SKill4Nova\backend>
+
+ÉTAPE 3 : Installer les Dépendances
+────────────────────────────────────
+
+  1. Installer pip packages :
+     pip install -r requirements.txt
+
+  2. Attendre que tout s'installe (~1 minute)
+
+  3. Vérifier (optionnel) :
+     pip list | find "flask"
+     (Doit afficher Flask 3.x.x)
+
+ÉTAPE 4 : Initialiser la Base de Données
+──────────────────────────────────────────
+
+  1. Vérifier la connexion MySQL :
+     python -c "from sqlalchemy import create_engine; engine = create_engine('mysql://root:@localhost/skill4nova'); print('✓ OK')"
+
+  2. Appliquer les migrations :
+     flask db upgrade
+
+     Si erreur "No such file or directory: 'instance/...'", faire :
+     flask db init
+     flask db migrate -m "Initial schema"
+     flask db upgrade
+
+ÉTAPE 5 : (OPTIONNEL) Charger les Données de Démonstration
+────────────────────────────────────────────────────────────
+
+  1. Charger données test :
+     python seed_db.py
+
+  2. Cela crée :
+     - 1 Admin
+     - 1 RH Manager
+     - 1 Formateur
+     - 3 Employés
+     - 1 Entreprise "TechNova Corp"
+     - 10+ compétences
+     - 3+ formations d'exemple
+
+ÉTAPE 6 : Démarrer le Serveur Flask
+────────────────────────────────────
+
+  1. Lancer l'API :
+     python run.py
+
+  2. Vous devez voir :
+     ┌──────────────────────────────────────────────┐
+     │  * Debug mode: on                            │
+     │  * Running on http://0.0.0.0:5000            │
+     │  * WARNING in development mode               │
+     └──────────────────────────────────────────────┘
+
+  3. ✓ LE BACKEND EST ACTIF SUR http://localhost:5000
+
+ÉTAPE 7 : Vérifier le Backend
+──────────────────────────────
+
+  1. Ouvrir le navigateur et aller à :
+     http://localhost:5000/health
+
+  2. Vous devez voir :
+     {"status":"ok","service":"skill4nova-api"}
+
+  ✓ SI VOUS VOYEZ CELA, LE BACKEND FONCTIONNE !
+
+RÉSUMÉ DÉMARRAGE BACKEND :
+────────────────────────────
+  Terminal 1 :
+    cd backend
+    venv\Scripts\activate
+    python run.py
+
+  Attendez : "Running on http://0.0.0.0:5000"
+  ✓ Terminal reste ouvert (ne pas fermer)
+
+================================================================================
+4. DÉMARRAGE DU FRONTEND (React/Vite)
+================================================================================
+
+ÉTAPES (2-5 minutes pour la première fois)
+───────────────────────────────────────────
+
+ÉTAPE 1 : Ouvrir un NOUVEAU Terminal Frontend
+────────────────────────────────────────────
+
+  ⚠️ IMPORTANT : Ouvrir un NOUVEAU terminal !
+     (Ne pas fermer le terminal du backend !)
+
+  1. Ouvrir Command Prompt / PowerShell (nouveau)
+
+  2. Aller au dossier racine :
+     cd C:\Users\user\Desktop\PFE\SKill4Nova
+
+     (IMPORTANT : Vous DEVEZ être dans la racine SKill4Nova, PAS dans backend)
+
+ÉTAPE 2 : Installer les Dépendances (PREMIÈRE FOIS SEULEMENT)
+──────────────────────────────────────────────────────────────
+
+  1. Installer npm packages :
+     npm install
+
+  2. Attendre que tout s'installe (~2-3 minutes)
+
+  3. (Optionnel) Vérifier qu'on est au bon endroit :
+     dir
+     (Doit afficher : src, backend, package.json, vite.config.ts, etc.)
+
+ÉTAPE 3 : Démarrer le Serveur Vite (Dev Server)
+────────────────────────────────────────────────
+
+  1. Lancer le serveur :
+     npm run dev
+
+  2. Vous devez voir :
+     ┌──────────────────────────────────────────────┐
+     │  VITE v6.3.5  ready in 523 ms               │
+     │  ➜  Local:   http://localhost:5173/          │
+     │  ➜  press h to show help                     │
+     └──────────────────────────────────────────────┘
+
+  ✓ LE FRONTEND EST ACTIF SUR http://localhost:5173
+
+ÉTAPE 4 : Accéder à l'Application
+──────────────────────────────────
+
+  1. Ouvrir le navigateur (Chrome, Firefox, Edge)
+
+  2. Aller à :
+     http://localhost:5173
+
+  3. Vous devez voir la page de landing de Skill4Nova
+     (Hero section avec boutons "Login" et "Signup")
+
+RÉSUMÉ DÉMARRAGE FRONTEND :
+──────────────────────────
+  Terminal 2 (NOUVEAU) :
+    cd C:\Users\user\Desktop\PFE\SKill4Nova
+    npm install        (première fois seulement)
+    npm run dev
+
+  Attendez : "Ready in X ms"
+  ✓ Terminal reste ouvert (ne pas fermer)
+  ✓ Navigateur ouvre http://localhost:5173
+
+================================================================================
+5. VÉRIFICATION COMPLÈTE DE LA CONNEXION
+================================================================================
+
+CHECKLIST AVANT DE TESTER :
+─────────────────────────
+
+✓ MYSQL :
+  - XAMPP Control Panel ouvert
+  - MySQL en statut "Running"
+  - BD "skill4nova" créée
+  - phpMyAdmin accessible : http://localhost/phpmyadmin
+
+✓ BACKEND :
+  - Terminal 1 ouvert avec "python run.py"
+  - Message "Running on http://0.0.0.0:5000"
+  - http://localhost:5000/health → {"status":"ok",...}
+
+✓ FRONTEND :
+  - Terminal 2 ouvert avec "npm run dev"
+  - Message "Ready in X ms"
+  - http://localhost:5173 → Page de landing visible
+
+FLUX DE TEST :
+──────────────
+
+TEST 1 : Se connecter en tant qu'Admin
+  1. http://localhost:5173 → Cliquer "Login"
+  2. Email : admin@skill4nova.com
+  3. Motdepasse : Admin@123
+  4. Appuyer Entrée ou cliquer "Se connecter"
+  5. Résultat attendu : Redirection vers /admin (Admin Dashboard)
+
+TEST 2 : Consulter les données
+  1. Admin Dashboard doit afficher :
+     - Statistiques globales
+     - Nombre d'employés
+     - Formations en cours
+     - Graphiques
+  2. Cliquer sur onglets (Utilisateurs, Formations, Compétences, etc.)
+  3. Les données doivent charger depuis le backend
+
+TEST 3 : Tester d'autres rôles
+  1. Logout (Settings → Logout ou Menu)
+  2. Se connecter avec : rh@technova.com / RH@123
+  3. Devez être redirigé vers /hr (HR Dashboard)
+  4. Essayer : marc@training-expert.com / Trainer@123 (Trainer)
+  5. Essayer : jean@technova.com / Emp@123 (Employee)
+
+SI TOUS LES TESTS PASSENT : ✓ L'APPLICATION EST OPÉRATIONNELLE !
+
+================================================================================
+6. COMPTES DE TEST
+================================================================================
+
+Les comptes ci-dessous sont créés par seed_db.py
+(Si vous n'avez pas lancé seed_db.py, lancez-le maintenant !)
+
+COMPTE 1 : ADMINISTRATEUR
+────────────────────────
+  Email : admin@skill4nova.com
+  Mot de passe : Admin@123
+  Rôle : ADMIN
+  Access : /admin
+  Permissions : Accès complet, validation des profils, statistiques
+
+COMPTE 2 : RESPONSABLE RH
+──────────────────────────
+  Email : rh@technova.com
+  Mot de passe : RH@123
+  Rôle : HR_MANAGER
+  Access : /hr
+  Entreprise : TechNova Corp
+  Permissions : Créer formations, gérer employés, demandes
+
+COMPTE 3 : FORMATEUR
+─────────────────────
+  Email : marc@training-expert.com
+  Mot de passe : Trainer@123
+  Rôle : TRAINER
+  Access : /trainer
+  Permissions : Créer formations, évaluer, certifier
+
+COMPTE 4-6 : EMPLOYÉS
+─────────────────────
+  Jean Dupont :
+    Email : jean@technova.com
+    Mot de passe : Emp@123
+    Rôle : EMPLOYEE
+    Access : /employee
+    Entreprise : TechNova Corp
+
+  Marie Martin :
+    Email : marie@technova.com
+    Mot de passe : Emp@123
+    Rôle : EMPLOYEE
+    Access : /employee
+    Entreprise : TechNova Corp
+
+  Paul Lefevre (Lead Developer) :
+    Email : paul@technova.com
+    Mot de passe : Emp@123
+    Rôle : EMPLOYEE
+    Access : /employee
+    Entreprise : TechNova Corp
+
+================================================================================
+7. DÉPANNAGE COURANT
+================================================================================
+
+PROBLÈME 1 : "Connection refused" à MySQL
+──────────────────────────────────────────
+
+  Symptôme :
+    "Error: (2003, "Can't connect to MySQL server on 'localhost'...")"
+
+  Causes possibles :
+    1. MySQL n'est pas démarré
+    2. Port 3306 est occupé
+    3. Credentails incorrects
+
+  SOLUTION :
+    1. Ouvrir XAMPP Control Panel
+    2. Cliquer "Start" pour MySQL
+    3. Attendre le statut "Running"
+    4. Vérifier dans phpMyAdmin : http://localhost/phpmyadmin
+    5. Relancer le backend : python run.py
+
+PROBLÈME 2 : "No module named 'flask'"
+────────────────────────────────────────
+
+  Symptôme :
+    "ModuleNotFoundError: No module named 'flask'"
+
+  Causes :
+    1. Dépendances non installées
+    2. Mauvais environnement virtuel
+    3. venv pas activé
+
+  SOLUTION :
+    1. S'assurer que venv est activé :
+       (venv) doit apparaître au début du prompt
+    2. Sinon, activer : venv\Scripts\activate
+    3. Réinstaller les dépendances :
+       pip install -r requirements.txt
+    4. Relancer : python run.py
+
+PROBLÈME 3 : "Cannot GET /health"
+───────────────────────────────────
+
+  Symptôme :
+    URL http://localhost:5000/health → Page "Cannot GET /health"
+
+  Cause :
+    Le backend n'est pas lancé correctement
+
+  SOLUTION :
+    1. Vérifier que Terminal 1 affiche "Running on http://0.0.0.0:5000"
+    2. Si pas visible, relancer : python run.py
+    3. Vérifier qu'il n'y a pas d'erreurs dans le terminal
+    4. Attendre ~5 secondes après "Running"
+    5. Rafraîchir : Ctrl+Shift+R (cache vide)
+
+PROBLÈME 4 : Frontend affiche erreur de connexion
+──────────────────────────────────────────────────
+
+  Symptôme :
+    Erreur réseau en console (F12)
+    Exemple : "Failed to fetch from http://localhost:5000/..."
+
+  Causes :
+    1. Backend n'est pas lancé
+    2. Backend a une erreur
+    3. CORS mal configuré
+
+  SOLUTION :
+    1. Vérifier que Terminal 1 : python run.py fonctionne
+    2. Vérifier http://localhost:5000/health
+    3. Vérifier backend/.env :
+       DATABASE_URL=mysql://root:@localhost/skill4nova
+    4. Vérifier console navigateur (F12) pour messages d'erreur
+    5. Relancer les deux : backend ET frontend
+
+PROBLÈME 5 : Login échoue (403 Unauthorized)
+──────────────────────────────────────────────
+
+  Symptôme :
+    Email/Mot de passe saisis, mais erreur "Unauthorized"
+
+  Causes :
+    1. Données de test pas chargées
+    2. Mot de passe incorrect
+    3. BD n'a pas les comptes
+
+  SOLUTION :
+    1. Vérifier que seed_db.py a été lancé :
+       cd backend && python seed_db.py
+    2. Vérifier dans phpMyAdmin que table "users" a des données
+    3. Vérifier que données de test ci-dessus sont exactes
+    4. Réinitialiser la BD :
+       - Supprimer "skill4nova" dans phpMyAdmin
+       - Créer nouvelle "skill4nova"
+       - Relancer : flask db upgrade && python seed_db.py
+
+PROBLÈME 6 : "CORS error" en console navigateur
+─────────────────────────────────────────────────
+
+  Symptôme :
+    Access to XMLHttpRequest blocked by CORS policy
+
+  Cause :
+    Frontend (localhost:5173) peut pas appeler Backend (localhost:5000)
+
+  SOLUTION :
+    1. Vérifier backend/.env :
+       CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+    2. Vérifier app/__init__.py : CORS activé pour toutes les routes
+    3. Relancer backend : python run.py
+    4. Vider cache navigateur : Ctrl+Shift+Del
+    5. Hard refresh : Ctrl+Shift+R
+
+================================================================================
+COMMANDES RAPIDES
+================================================================================
+
+BACKEND :
+  cd backend
+  venv\Scripts\activate
+  pip install -r requirements.txt
+  flask db upgrade
+  python seed_db.py        # Charger données
+  python run.py            # Démarrer
+
+FRONTEND :
+  cd C:\Users\user\Desktop\PFE\SKill4Nova
+  npm install
+  npm run dev              # Démarrer
+
+MYSQL (via XAMPP) :
+  - Ouvrir XAMPP Control Panel
+  - Cliquer "Start" pour MySQL
+  - Cliquer "Admin" pour phpMyAdmin
+
+================================================================================
+STRUCTURE DE FICHIERS CLÉS
+================================================================================
+
+Backend/.env
+  → Configuration MySQL et JWT
+  → À modifier pour vos credentials
+
+Backend/run.py
+  → Point d'entrée de l'API
+  → Démarre le serveur Flask
+
+Backend/app/models.py
+  → Schéma de la base de données
+  → Définition des 14 tables
+
+Backend/seed_db.py
+  → Données de test
+  → À lancer pour avoir les comptes de démo
+
+Frontend/src/main.tsx
+  → Point d'entrée React
+  → À exécuter via npm run dev
+
+Frontend/src/app/App.tsx
+  → Composant racine
+  → Gestion authentification et thème
+
+================================================================================
+RÉSUMÉ : 7 ÉTAPES POUR DÉMARRER
+================================================================================
+
+1. Ouvrir XAMPP Control Panel
+   → Cliquer "Start" pour MySQL
+
+2. Terminal 1 - Backend :
+   cd backend && venv\Scripts\activate && python run.py
+
+3. Terminal 2 - Frontend :
+   npm install && npm run dev
+
+4. Navigateur : http://localhost:5173
+
+5. Login : admin@skill4nova.com / Admin@123
+
+6. ✓ Application opérationnelle !
+
+7. (Optionnel) Charger données : python seed_db.py (avant étape 2)
+
+================================================================================
+SUPPORT & DOCUMENTATION
+================================================================================
+
+Fichiers de Documentation :
+  - PROJECT_ANALYSIS_DETAILED.txt : Analyse complète du projet
+  - guide.txt : Guide de développement
+  - COMPTES_DEMO.txt : Comptes de test
+
+Logs d'Erreurs :
+  - Terminal Backend : Voir logs Flask
+  - Console Navigateur : F12 → Console
+  - phpMyAdmin : Vérifier données en BD
+
+Next Steps :
+  1. Explorer les dashboards
+  2. Tester les flux utilisateurs
+  3. Lire PROJECT_ANALYSIS_DETAILED.txt pour comprendre l'architecture
+  4. Commencer le développement !
+
+================================================================================
+                              BON DÉMARRAGE !
+================================================================================

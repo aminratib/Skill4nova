@@ -1,0 +1,11 @@
+# Skill4Nova API — Python 3.11+
+flask>=3.0,<4
+flask-jwt-extended>=4.6,<5
+flask-cors>=4.0,<5
+mysqlclient>=2.2,<3
+python-dotenv>=1.0,<2
+marshmallow>=3.21,<4
+marshmallow-sqlalchemy>=1.0,<2
+werkzeug>=3.0,<4
+email-validator>=2.0,<3
+mysql-connector-python
